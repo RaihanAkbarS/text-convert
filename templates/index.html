@@ -1,0 +1,343 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Text Converter</title>
+    <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+<div style="background:#111; color:#fff; padding:10px; text-align:center; font-size:14px;">
+    If you want the source code, visit the official GitHub:
+    <a href="https://github.com/RaihanAkbarS/text-converter" 
+       style="color:#4ea1ff;" 
+       target="_blank" 
+       rel="noopener">
+        Click here
+    </a>
+</div>
+
+<div class="container">
+    <h2>TEXT CONVERTER</h2>
+
+    <textarea id="textInput" placeholder="Tulis atau paste teks Anda di sini..." maxlength="500000"></textarea>
+    <div class="counter-box" id="wordCounter">0 Words || 0 Characters</div>   
+
+    <div class="button-group">
+        <h3>Quick Actions</h3>
+        <button onclick="undoConvert()">Undo</button>
+        <button onclick="redoConvert()">Redo</button>
+        <button onclick="resetText()">Reset</button>
+        <button onclick="clearText()">Clear</button>
+    </div>
+
+    <div class="button-group">
+        <h3>Text Case</h3>
+        <button onclick="toUppercase()">UPPERCASE</button>
+        <button onclick="toLowercase()">lowercase</button>
+        <button onclick="toTitleCase()">Capitalize Each Word</button>
+        <button onclick="toSentenceCase()">Sentence case</button>
+        <button onclick="toAlternating()">aLtErNaTiNg</button>
+        <button onclick="reverseText()">Reverse Text</button>
+    </div>
+
+    <div class="button-group">
+        <h3>Formatting</h3>
+        <button onclick="removeExtraSpaces()">Remove Extra Spaces</button>
+        <button onclick="toSlug()">Slug (-)</button>
+        <button onclick="toSlugUnderscore()">Slug (_)</button>
+    </div>
+
+    <div class="button-group">
+        <h3>Special Conversion</h3>
+        <button onclick="toUpsideDown()">Upside Down</button>
+        <button onclick="toBinary()">Binary</button>
+        <button onclick="toMorse()">Morse Code</button>
+    </div>
+
+    <div class="button-group">
+        <h3>Utilities</h3>
+        <button onclick="selectAllText()">Select All</button>
+        <button onclick="copyToClipboard()">Copy to Clipboard</button>
+        <button onclick="downloadText()">Download as .txt</button>
+    </div>
+</div>
+
+<script>
+let originalText = "";
+let undoStack = [];
+let redoStack = [];
+const textInput = document.getElementById("textInput");
+
+// Set original text saat user mengetik
+window.addEventListener('load', () => {
+    originalText = textInput.value;
+    updateCounter();
+});
+
+textInput.addEventListener('input', () => {
+    originalText = textInput.value; // <-- FIX: hanya update saat user mengetik
+    updateCounter();
+});
+
+// Counter
+function updateCounter() {
+    const text = textInput.value.trim();
+    const words = text ? text.split(/\s+/).length : 0;
+    const chars = text.length;
+
+    document.getElementById("wordCounter").innerText =
+        `${words} Words || ${chars} Characters`;
+}
+
+// ---- TEXT CASE ----
+function toUppercase() {
+    pushHistory();
+    textInput.value = textInput.value.toUpperCase();
+    updateCounter();
+}
+
+function toLowercase() {
+    pushHistory();
+    textInput.value = textInput.value.toLowerCase();
+    updateCounter();
+}
+
+function toTitleCase() {
+    pushHistory();
+    textInput.value = textInput.value
+        .toLowerCase()
+        .replace(/\b\w/g, c => c.toUpperCase());
+    updateCounter();
+}
+
+function toSentenceCase() {
+    pushHistory();
+    const t = textInput.value;
+    textInput.value = t.toLowerCase().replace(/(^\s*\w|[.!?]\s*\w)/g, c =>
+        c.toUpperCase()
+    );
+    updateCounter();
+}
+
+function toAlternating() {
+    pushHistory();
+    textInput.value = textInput.value
+        .split("")
+        .map((c, i) => (i % 2 === 0 ? c.toLowerCase() : c.toUpperCase()))
+        .join("");
+    updateCounter();
+}
+
+function reverseText() {
+    pushHistory();
+    textInput.value = textInput.value.split('').reverse().join('');
+    updateCounter();
+}
+
+// ---- FORMATTING ----
+function removeExtraSpaces() {
+    pushHistory();
+    textInput.value = textInput.value.replace(/\s+/g, ' ').trim();
+    updateCounter();
+}
+
+function toSlug() {
+    pushHistory();
+    textInput.value = textInput.value
+        .replace(/[_-]/g, " ")
+        .trim()
+        .replace(/[^\w\s]/g, "")
+        .replace(/\s+/g, "-");
+    updateCounter();
+}
+
+function toSlugUnderscore() {
+    pushHistory();
+    textInput.value = textInput.value
+        .replace(/[_-]/g, " ")
+        .trim()
+        .replace(/[^\w\s]/g, "")
+        .replace(/\s+/g, "_");
+    updateCounter();
+}
+
+function pushHistory() {
+    undoStack.push(textInput.value); // simpan sebelum diubah
+    redoStack = [];
+}
+
+
+
+
+// ---- UPSIDE DOWN ----
+const upsideDownMap = {
+  'a':'ɐ','b':'q','c':'ɔ','d':'p','e':'ǝ','f':'ɟ','g':'ƃ','h':'ɥ','i':'ᴉ','j':'ɾ','k':'ʞ','l':'l',
+  'm':'ɯ','n':'u','o':'o','p':'d','q':'b','r':'ɹ','s':'s','t':'ʇ','u':'n','v':'ʌ','w':'ʍ','x':'x','y':'ʎ','z':'z',
+  'A':'∀','B':'𐐒','C':'Ɔ','D':'p','E':'Ǝ','F':'Ⅎ','G':'פ','H':'H','I':'I','J':'ſ','K':'ʞ','L':'˥','M':'W',
+  'N':'N','O':'O','P':'Ԁ','Q':'Ό','R':'ɹ','S':'S','T':'┴','U':'∩','V':'Λ','W':'M','X':'X','Y':'⅄','Z':'Z',
+  '0':'0','1':'Ɩ','2':'ᄅ','3':'Ɛ','4':'ㄣ','5':'ϛ','6':'9','7':'ㄥ','8':'8','9':'6',
+  '.':'˙', ',':'\'', '?':'¿', '!':'¡', '"':'„', "'":',','(' :')', ')':'(', '[':']',']':'[','{':'}','}':'{',
+  '&':'⅋','_':'‾',' ':' '
+};
+
+function toUpsideDown() {
+    pushHistory();
+    textInput.value = textInput.value.split('')
+        .map(c => upsideDownMap[c] || c)
+        .join('');
+    updateCounter();
+}
+
+// ---- BINARY ----
+function toBinary() {
+    pushHistory();
+    const filtered = textInput.value.replace(/[^\x00-\x7F]/g, '');
+    textInput.value = filtered
+        .split('')
+        .map(c => c.charCodeAt(0).toString(2).padStart(8,'0'))
+        .join(' ');
+    updateCounter();
+}
+
+// ---- MORSE ----
+const morseMap = {
+  'A':'.-','B':'-...','C':'-.-.','D':'-..','E':'.','F':'..-.','G':'--.','H':'....','I':'..','J':'.---',
+  'K':'-.-','L':'.-..','M':'--','N':'-.','O':'---','P':'.--.','Q':'--.-','R':'.-.','S':'...','T':'-',
+  'U':'..-','V':'...-','W':'.--','X':'-..-','Y':'-.--','Z':'--..',
+  '0':'-----','1':'.----','2':'..---','3':'...--','4':'....-','5':'.....',
+  '6':'-....','7':'--...','8':'---..','9':'----.',' ':' / '
+};
+
+function toMorse() {
+    pushHistory();
+    const filtered = textInput.value.replace(/[^\x00-\x7F]/g, '');
+    textInput.value = filtered
+        .toUpperCase()
+        .split('')
+        .map(c => morseMap[c] || c)
+        .join(' ');
+    updateCounter();
+}
+
+// ---- UTILITIES ----
+function resetText() {
+    textInput.value = originalText; // <-- FIX: kembali ke teks asli user
+    updateCounter();
+}
+
+function clearText() {
+    originalText = "";  
+    textInput.value = "";
+    updateCounter();
+}
+
+function copyToClipboard() {
+    const btn = document.querySelector('button[onclick="copyToClipboard()"]');
+
+    if (!textInput.value) {
+        showToast("There's nothing to copy yet!"), 2000;
+        return;
+    }
+
+    navigator.clipboard.writeText(textInput.value).then(() => {
+        btn.textContent = "Copied!";
+        setTimeout(() => btn.textContent = "Copy to Clipboard", 1500);
+    });
+}
+
+function downloadText() {
+    const btn = document.querySelector('button[onclick="downloadText()"]');
+
+    if (!textInput.value) {
+        showToast("Oops! It's empty."), 2000;
+        return;
+    }
+
+    // Download logic
+    const blob = new Blob([textInput.value], { type: 'text/plain' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+
+    a.href = url;
+    a.download = 'text.txt';
+    a.click();
+
+    URL.revokeObjectURL(url);
+
+    // Change button text temporarily
+    btn.textContent = "Downloaded!";
+    setTimeout(() => btn.textContent = "Download as .txt", 1500);
+}
+
+
+
+function undoConvert() {
+    if (undoStack.length > 0) {
+        let prev = undoStack.pop();
+        redoStack.push(textInput.value);
+        textInput.value = prev;
+        updateCounter();
+    }
+}
+
+function redoConvert() {
+    if (redoStack.length > 0) {
+        let next = redoStack.pop();
+        undoStack.push(textInput.value);
+        textInput.value = next;
+        updateCounter();
+    }
+}
+
+document.addEventListener("keydown", (e) => {
+    if (e.ctrlKey && e.key === "z") {
+        e.preventDefault();
+        undoConvert();
+    }
+    if (e.ctrlKey && e.key === "y") {
+        e.preventDefault();
+        redoConvert();
+    }
+});
+
+function selectAllText() {
+    const input = document.getElementById("textInput");
+    input.focus();
+    input.select();
+
+    const btn = event.target;
+    btn.classList.add("button-flash");
+    btn.textContent = "Selected!";
+
+    setTimeout(() => {
+        btn.classList.remove("button-flash");
+        btn.textContent = "Select All";
+    }, 2000);
+}
+
+function showToast(message) {
+    const toast = document.getElementById("toast");
+    toast.textContent = message;
+    toast.classList.add("show");
+
+    setTimeout(() => {
+        toast.classList.remove("show");
+    }, 3000);
+}
+</script>
+
+<div id="toast" class="toast"></div>
+
+<!-- Floating Sociabuzz Button -->
+<div class="floating-donate-container">
+    <img src="https://raw.githubusercontent.com/RaihanAkbarS/text-converter/main/image/download-modified.png" class="floating-donate-icon" alt="Donate Icon" />
+</div>
+<script>
+document.querySelector('.floating-donate-container')
+    .addEventListener('click', () => {
+        window.open("https://sociabuzz.com/rai_3/tribe", "_blank");
+    });
+</script>
+</body>
+</html>
